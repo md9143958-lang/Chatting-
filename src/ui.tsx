@@ -22,13 +22,13 @@ export function Layout({ children }: { children: ReactNode }) {
     ['/profile', t.profile], ['/settings', t.settings], ['/login', t.login]];
   if (profile?.role) links.push(['/admin', t.admin]);
   return (
-    <div className="mx-auto max-w-5xl px-4 flex flex-col min-h-dvh">
+    <div className="mx-auto max-w-[1100px] px-4 flex flex-col min-h-dvh pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <header className="flex flex-wrap items-center justify-between gap-2 py-3">
         <Link to="/" className="flex items-center gap-2 font-bold tracking-tight"><Logo /> <span>STRANGER <span className="text-violet-400">CONNECT</span></span></Link>
-        <button className="btn md:hidden" aria-expanded={open} onClick={() => setOpen(!open)}>☰ <span className="sr-only">{t.menu}</span></button>
-        <nav className={`${open ? 'flex' : 'hidden'} md:flex w-full md:w-auto flex-col md:flex-row gap-1 md:items-center`}>
+        <button className="btn lg:hidden" aria-expanded={open} onClick={() => setOpen(!open)}>☰ <span className="sr-only">{t.menu}</span></button>
+        <nav className={`${open ? 'flex' : 'hidden'} lg:flex w-full lg:w-auto flex-col lg:flex-row gap-1 lg:items-center`}>
           {links.map(([to, label]) => <Link key={to} to={to} onClick={() => setOpen(false)} className={`rounded-full px-3 py-2 text-sm ${path === to ? 'bg-white/15' : 'hover:bg-white/10'}`}>{label}</Link>)}
-          <select aria-label={t.language} className="field md:w-auto text-sm" value={lang} onChange={(e) => setLang(e.target.value as UiLang)}>
+          <select aria-label={t.language} className="field lg:!w-auto text-sm" value={lang} onChange={(e) => setLang(e.target.value as UiLang)}>
             {Object.keys(dictionaries).map((l) => <option key={l} value={l}>{uiNames[l as UiLang]}</option>)}
           </select>
         </nav>

@@ -15,7 +15,7 @@ def check(name, fn):
     try:
         fn(); results.append(True); print('PASS', name, flush=True)
     except Exception as e:
-        results.append(False); print('FAIL', name, '-', str(e).split('\n')[0][:200], flush=True)
+        results.append(False); print('FAIL', name, '-', str(e)[:900][:200], flush=True)
 
 with sync_playwright() as p:
     br = p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--disable-features=WebRtcHideLocalIpsWithMdns','--autoplay-policy=no-user-gesture-required'])
@@ -79,18 +79,68 @@ with sync_playwright() as p:
         expect(a.get_by_test_id('messages')).to_contain_text('<img src=x'); assert a.locator('[data-testid=messages] img').count()==0
         a.screenshot(path='/tmp/sc-chat.png')
     check('text: match, presence, typing, emoji, timestamps, safe rendering', text)
+    SIZES = [(320,568),(360,740),(390,844),(430,932),(768,1024),(1024,768),(1440,900),(1920,1080),(2560,1440),(390,380),(740,360)]
+    def inside(pg, el, w, h, label):
+        box = el.bounding_box()
+        assert box and box['x'] >= -1 and box['y'] >= -1 and box['x']+box['width'] <= w+1 and box['y']+box['height'] <= h+1, f'{label} off screen at {w}x{h}: {box}'
+        return box
+    def no_sideways(pg, w, h):
+        bad = pg.evaluate("[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>innerWidth+1&&!e.closest('[data-testid=messages],.room-stage')}).map(e=>e.className).slice(0,3)")
+        assert pg.evaluate('document.documentElement.scrollWidth <= innerWidth') and not bad, f'sideways overflow at {w}x{h}: {bad}'
+    def pages():
+        for w,h in SIZES:
+            a.set_viewport_size({'width':w,'height':h})
+            for path in ['/','/chat','/voice','/video','/login','/profile','/settings','/safety','/privacy','/terms','/admin']:
+                go(a,path); a.wait_for_timeout(120); no_sideways(a,w,h)
+        a.set_viewport_size({'width':390,'height':844}); go(a,'/chat')
     def sizes():
-        for w,h in [(320,568),(360,740),(360,360),(412,915),(412,480),(740,360),(1280,800)]:
-            a.set_viewport_size({'width':w,'height':h}); a.wait_for_timeout(300)
-            for el in (a.get_by_placeholder('Type a message'), btn(a,'Send'), btn(a,'Next Stranger')):
-                box = el.bounding_box()
-                if w < 768 or h <= 500:
-                    assert box['x'] >= 0 and box['y'] >= 0 and box['x']+box['width'] <= w+1 and box['y']+box['height'] <= h+1, f'off screen at {w}x{h}: {box}'
-            assert a.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'sideways scroll at {w}x{h}'
-            assert a.get_by_placeholder('Type a message').bounding_box()['width'] >= 150, f'input too narrow at {w}x{h}'
-            if (w,h) in [(320,568),(412,480)]: a.screenshot(path=f'/tmp/sc-{w}x{h}.png')
+        box = a.get_by_placeholder('Type a message')
+        for i in range(3):
+            b.get_by_placeholder('Type a message').fill(f'{i} ' + 'a long line of chat text '*3 + '\n'*9 + 'x'*120); btn(b,'Send').click()
+        expect(a.get_by_test_id('messages').locator('time')).to_have_count(5)
+        for w,h in SIZES:
+            a.set_viewport_size({'width':w,'height':h}); a.wait_for_timeout(250)
+            for el,n in ((box,'input'),(btn(a,'Send'),'send'),(btn(a,'Next Stranger'),'next'),(btn(a,'End Chat'),'end'),(btn(a,'Block'),'block'),(btn(a,'Report'),'report'),(a.get_by_test_id('status'),'status')):
+                inside(a, el, w, h, n)
+            no_sideways(a,w,h)
+            assert box.bounding_box()['width'] >= 150, f'input too narrow at {w}x{h}'
+            sc = a.evaluate("(()=>{const e=document.querySelector('[data-testid=messages]');return [e.scrollHeight,e.clientHeight,e.scrollHeight-e.scrollTop-e.clientHeight,scrollY]})()")
+            assert (h > 1100 or sc[0] > sc[1]) and sc[2] < 2 and sc[3] == 0, f'history must scroll on its own and follow the latest message at {w}x{h}: {sc}'
+            frame = a.locator('.room-frame').bounding_box(); assert frame['width'] <= 1101
+            assert abs(frame['x'] - (w-frame['width'])/2) <= 1, f'not centered at {w}'
+            btn(a,'Emoji').click(); inside(a, btn(a,'Send'), w, h, 'send with emoji open'); btn(a,'Emoji').click()
+            btn(a,'Report').click(); btn(a,'Submit').scroll_into_view_if_needed(); inside(a, btn(a,'Submit'), w, h, 'report submit'); btn(a,'Report').click()
+            a.screenshot(path=f'/tmp/sc-chat-{w}x{h}.png')
         a.set_viewport_size({'width':390,'height':844})
-    check('chat fits small, large, landscape and keyboard-open screens', sizes)
+    check('every page fits 320px to 2560px with no sideways overflow', pages)
+    def multiline():
+        go(a,'/safety'); go(b,'/safety'); go(a,'/chat'); go(b,'/chat'); match(a,b)
+        box = a.get_by_placeholder('Type a message'); one = box.bounding_box()['height']
+        box.fill('line one'); box.press('Shift+Enter'); box.type('line two')
+        assert box.bounding_box()['height'] > one, 'composer did not grow'
+        box.press('Enter'); expect(box).to_have_value('')
+        expect(b.get_by_test_id('messages')).to_contain_text('line one\nline two', use_inner_text=True)
+        a.get_by_placeholder('Type a message').fill('hi'); btn(a,'Send').click(); expect(b.get_by_test_id('messages').locator('time')).to_have_count(2)
+        mine = a.locator('.msg-mine .msg-bubble').first.bounding_box(); theirs = b.locator('.msg-bubble').first.bounding_box()
+        assert mine['x']+mine['width']/2 > 195 and theirs['x']+theirs['width']/2 < 260, 'own right, stranger left'
+    check('multiline composer, Enter to send, bubble sides', multiline)
+    check('chat room fits every size; history scrolls on its own', sizes)
+    def calls_fit():
+        for mode, names in (('voice',['Mute','End Call','Next Stranger','Report']),('video',['Mute','Camera off','End Call','Next Stranger','Report'])):
+            go(a,'/safety'); go(b,'/safety'); go(a,'/'+mode); go(b,'/'+mode)
+            btn(a,'Allow and continue').click(); btn(b,'Allow and continue').click(); match(a,b)
+            for w,h in SIZES:
+                a.set_viewport_size({'width':w,'height':h}); a.wait_for_timeout(200)
+                for n in names: inside(a, btn(a,n), w, h, mode+' '+n)
+                if mode == 'video': inside(a, a.get_by_test_id('local'), w, h, 'own video'); inside(a, a.get_by_test_id('remote'), w, h, 'their video')
+                no_sideways(a,w,h); a.screenshot(path=f'/tmp/sc-{mode}-{w}x{h}.png')
+            a.set_viewport_size({'width':390,'height':844}); btn(a,'End Call').click()
+        psql('update match_sessions set started_at = started_at - interval \'2 minutes\'')
+        go(a,'/safety'); go(b,'/safety'); go(a,'/chat'); go(b,'/chat')
+    check('voice and video rooms fit every size', calls_fit)
+    def partners_again():
+        match(a,b)
+    check('chat again after calls', partners_again)
     def filtered():
         a.get_by_placeholder('Type a message').fill('www.spam.example'); btn(a,'Send').click()
         expect(a.get_by_role('alert')).to_contain_text('Message blocked')
@@ -106,6 +156,7 @@ with sync_playwright() as p:
     check('text: cancel search leaves the queue', cancel)
 
     def call(mode, path):
+        for pg in (a,b): go(pg,'/safety'); pg.evaluate('window.__gum=0')
         go(a,path); go(b,path)
         for pg in (a,b):
             expect(btn(pg,'Allow and continue')).to_be_visible()

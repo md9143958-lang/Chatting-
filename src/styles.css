@@ -18,19 +18,80 @@ body { background: radial-gradient(60rem 40rem at 10% -10%, #4c1d9555, transpare
 @keyframes ping2 { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.3); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
-/* Phones (portrait and landscape): the chat fills exactly the visible screen, above the keyboard. */
 input:not([type=checkbox]), select, textarea { font-size: 16px !important; } /* smaller text makes iOS zoom in */
-.chat-close { display: none; }
-@media (max-width: 767px), (max-height: 500px) {
-  .chat-full { position: fixed; left: 0; right: 0; top: var(--vvt, 0px); height: var(--vvh, 100dvh); z-index: 40; background: #0a0f2b;
-    display: flex; flex-direction: column; gap: 6px; padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); }
-  .chat-full > * { margin: 0 !important; flex-shrink: 0; }
-  .chat-full .chat-close { display: inline-flex; }
-  .chat-full .chat-card { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; animation: none; }
-  .chat-full .chat-msgs { flex: 1 1 0; height: auto; min-height: 0; overscroll-behavior: contain; }
-  .chat-full .chat-emoji { max-height: 5.5rem; overflow-y: auto; }
-  .chat-full .chat-actions { flex-wrap: nowrap; gap: 4px; }
-  .chat-full .chat-actions .btn { flex: 1 1 auto; min-width: 0; padding: .5rem .35rem; font-size: .8rem; line-height: 1.2; }
-  .chat-full .chat-report { flex-shrink: 1; min-height: 0; max-height: 60%; overflow-y: auto; }
+html, body { overflow-x: clip; }
+
+/* ---------- chat and call room: mobile first ---------- */
+.room { position: fixed; left: 0; right: 0; top: var(--vvt, 0px); height: 100dvh; height: var(--vvh, 100dvh); z-index: 40; display: flex; justify-content: center; background: #070b1f; }
+.room-frame { width: 100%; max-width: 1100px; min-width: 0; min-height: 0; display: grid; background: #0a0f2b;
+  grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "brand head" "actions actions" "alerts alerts" "body body" "foot foot";
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.room-brand { grid-area: brand; display: flex; align-items: center; gap: .5rem; padding: 8px 0 8px 8px; }
+.room-brandname { display: none; }
+.room-icon { flex: none; width: 2.75rem; height: 2.75rem; padding: 0; }
+.room-head { grid-area: head; display: flex; align-items: center; gap: .6rem; min-width: 0; padding: 8px; }
+.room-avatar { position: relative; flex: none; width: 2.6rem; height: 2.6rem; display: grid; place-items: center; font-size: 1.4rem; border-radius: 50%; background: linear-gradient(135deg, #7c3aed, #2563eb); }
+.room-dot { position: absolute; right: 0; bottom: 0; width: .75rem; height: .75rem; border-radius: 50%; background: #22c55e; border: 2px solid #0a0f2b; }
+.room-actions { grid-area: actions; display: flex; gap: 4px; padding: 0 8px 8px; border-bottom: 1px solid #ffffff14; }
+.room-actions .btn { flex: 1 1 auto; min-width: 0; min-height: 2.5rem; padding: .35rem; font-size: .8rem; line-height: 1.15; }
+.room-tip { display: none; }
+.room-alerts { grid-area: alerts; display: grid; gap: 4px; padding: 0 8px; }
+.room-alerts > * { margin-top: 6px; }
+.room-body { grid-area: body; position: relative; min-height: 0; display: flex; flex-direction: column; }
+.room-messages { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 10px 8px; }
+.room-thread { display: flex; flex-direction: column; justify-content: flex-end; min-height: 100%; gap: 2px; }
+.msg { display: flex; align-items: flex-end; gap: 6px; }
+.msg-mine { justify-content: flex-end; }
+.msg-last { margin-bottom: 8px; }
+.msg-avatar { flex: none; width: 1.75rem; text-align: center; }
+.msg-bubble { max-width: min(78%, 34rem); min-width: 0; padding: .5rem .8rem; border-radius: 1.2rem; white-space: pre-wrap; overflow-wrap: anywhere; background: #ffffff17; }
+.msg-mine .msg-bubble { background: linear-gradient(135deg, #7c3aed, #2563eb); }
+.msg-mine.msg-last .msg-bubble { border-bottom-right-radius: .35rem; }
+.msg:not(.msg-mine).msg-last .msg-bubble { border-bottom-left-radius: .35rem; }
+.msg-bubble time { display: block; text-align: right; font-size: .65rem; opacity: .6; }
+.room-jump { position: absolute; bottom: 8px; left: 50%; translate: -50% 0; white-space: nowrap; padding: .4rem .9rem !important; font-size: .8rem; }
+.room-report { position: absolute; left: 8px; right: 8px; bottom: 8px; max-height: calc(100% - 16px); overflow-y: auto; background: #121942 !important; z-index: 2; }
+.room-stage { flex: 1; min-height: 0; position: relative; display: flex; background: #05081a; }
+.room-pip { position: absolute; right: 8px; top: 8px; width: clamp(96px, 28%, 260px); aspect-ratio: 3 / 4; overflow: hidden; border-radius: 1rem; border: 1px solid #ffffff40; background: #000; }
+.room-foot { grid-area: foot; min-width: 0; border-top: 1px solid #ffffff14; }
+.room-emoji { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.5rem, 1fr)); max-height: min(8rem, 25vh); overflow-y: auto; padding: 4px 8px; }
+.room-emoji button { font-size: 1.5rem; height: 2.5rem; cursor: pointer; }
+.room-composer { display: flex; align-items: flex-end; gap: 6px; padding: 8px; }
+.room-input { flex: 1; width: auto !important; min-width: 0; min-height: 2.75rem; max-height: 8rem; resize: none; border-radius: 1.35rem !important; line-height: 1.4; }
+.room-send { flex: none; height: 2.75rem; padding: 0 1rem !important; }
+.room-controls { display: flex; justify-content: center; gap: 8px; padding: 8px; }
+.room-controls .btn { flex: 1 1 0; min-width: 0; max-width: 12rem; padding-inline: .5rem; }
+
+@media (min-width: 768px) {
+  .room-actions { padding-inline: 16px; justify-content: flex-end; }
+  .room-actions .btn { flex: 0 0 auto; padding-inline: 1.1rem; font-size: .9rem; }
+  .room-messages { padding: 16px 24px; }
+  .room-composer { padding: 12px 16px; }
+  .msg-bubble { max-width: min(65%, 36rem); }
+  .room-report { left: auto; width: 24rem; }
+  .room-pip { aspect-ratio: 4 / 3; }
 }
-@media (max-height: 500px) { .chat-full .chat-partner { display: none; } }
+/* laptops and desktops: centered window with a sidebar */
+@media (min-width: 1024px) and (min-height: 501px) {
+  .room { padding: 20px; background: radial-gradient(60rem 40rem at 10% -10%, #4c1d9555, transparent), radial-gradient(50rem 40rem at 110% 20%, #1d4ed855, transparent), #070b1f; }
+  .room-frame { border: 1px solid #ffffff1f; border-radius: 1.25rem; overflow: hidden;
+    grid-template-columns: 260px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "brand head" "actions alerts" "actions body" "actions foot"; }
+  .room-brand { padding: 12px; border-right: 1px solid #ffffff14; border-bottom: 1px solid #ffffff14; }
+  .room-brandname { display: inline-flex; align-items: center; gap: .4rem; font-size: .8rem; white-space: nowrap; }
+  .room-head { padding: 12px 20px; border-bottom: 1px solid #ffffff14; }
+  .room-actions { flex-direction: column; justify-content: flex-start; gap: 8px; padding: 16px 12px; border-bottom: 0; border-right: 1px solid #ffffff14; }
+  .room-actions .btn { min-height: 2.75rem; }
+  .room-tip { display: block; margin-top: auto; font-size: .75rem; color: #ffffff80; }
+}
+/* short screens: landscape phones, or a keyboard taking most of the height */
+@media (max-height: 500px) {
+  .room-head, .room-brand { padding-block: 4px; }
+  .room-avatar { width: 2rem; height: 2rem; font-size: 1.1rem; }
+  .room-actions { padding-bottom: 4px; }
+  .room-actions .btn { min-height: 2rem; }
+  .room-composer, .room-controls { padding-block: 4px; }
+  .room-pip { width: clamp(72px, 16%, 160px); }
+}
+@media (max-height: 320px) { .room-actions { display: none; } }
