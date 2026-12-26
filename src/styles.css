@@ -5,8 +5,8 @@ body { background: radial-gradient(60rem 40rem at 10% -10%, #4c1d9555, transpare
 @layer components {
   .glass { background: #ffffff0d; border: 1px solid #ffffff1f; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-radius: 1.25rem; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border-radius: 999px; padding: .7rem 1.2rem; font-weight: 600; background: #ffffff14; border: 1px solid #ffffff26; transition: transform .15s, filter .15s; cursor: pointer; }
-  .btn:hover { filter: brightness(1.2); transform: translateY(-1px); }
-  .btn:disabled { opacity: .5; cursor: default; transform: none; }
+  @media (hover: hover) { .btn:hover { filter: brightness(1.2); } }
+  .btn:disabled { opacity: .5; cursor: default; }
   .primary { background: linear-gradient(90deg, #7c3aed, #2563eb); border-color: transparent; }
   .danger { background: #be123c; border-color: transparent; }
   .field { width: 100%; background: #0e1433; border: 1px solid #ffffff2b; border-radius: .8rem; padding: .65rem .8rem; color: inherit; }

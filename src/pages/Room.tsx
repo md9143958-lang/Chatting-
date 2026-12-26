@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../lib/app';
 import { useRoom, type Mode } from '../lib/useRoom';
-import { flag, countryName, languageName } from '../lib/countries';
+import { flag, countryName } from '../lib/countries';
 import { Card, Gate } from '../ui';
 import { Preferences } from './Account';
 import { Link } from '../lib/router';
@@ -109,7 +109,7 @@ function Room({ mode }: { mode: Mode }) {
       {room.phase === 'searching' && <Card className="flex flex-col items-center gap-6 py-10"><div className="orbit" /><p>{t.searching}</p><button className="btn" onClick={room.cancel}>{t.cancel}</button></Card>}
 
       {m && room.phase !== 'searching' && room.phase !== 'idle' && (
-        <p className="chat-partner text-sm text-white/70 truncate">{flag(m.partner_country)} {t.stranger}{m.partner_country ? ` · ${countryName(m.partner_country, lang)}` : ''} · {m.partner_languages?.map((l) => languageName(l, lang)).join(', ')}{room.here && ` · ${t.online}`}</p>
+        <p className="chat-partner text-sm text-white/70 truncate">{flag(m.partner_country)} {t.stranger}{m.partner_country ? ` · ${countryName(m.partner_country, lang)}` : ''}{room.here && ` · ${t.online}`}</p>
       )}
 
       {mode === 'video' && (room.phase === 'matched' || room.phase === 'searching') && (
