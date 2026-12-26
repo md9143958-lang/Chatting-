@@ -79,6 +79,18 @@ with sync_playwright() as p:
         expect(a.get_by_test_id('messages')).to_contain_text('<img src=x'); assert a.locator('[data-testid=messages] img').count()==0
         a.screenshot(path='/tmp/sc-chat.png')
     check('text: match, presence, typing, emoji, timestamps, safe rendering', text)
+    def sizes():
+        for w,h in [(320,568),(360,740),(360,360),(412,915),(412,480),(740,360),(1280,800)]:
+            a.set_viewport_size({'width':w,'height':h}); a.wait_for_timeout(300)
+            for el in (a.get_by_placeholder('Type a message'), btn(a,'Send'), btn(a,'Next Stranger')):
+                box = el.bounding_box()
+                if w < 768 or h <= 500:
+                    assert box['x'] >= 0 and box['y'] >= 0 and box['x']+box['width'] <= w+1 and box['y']+box['height'] <= h+1, f'off screen at {w}x{h}: {box}'
+            assert a.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'sideways scroll at {w}x{h}'
+            assert a.get_by_placeholder('Type a message').bounding_box()['width'] >= 150, f'input too narrow at {w}x{h}'
+            if (w,h) in [(320,568),(412,480)]: a.screenshot(path=f'/tmp/sc-{w}x{h}.png')
+        a.set_viewport_size({'width':390,'height':844})
+    check('chat fits small, large, landscape and keyboard-open screens', sizes)
     def filtered():
         a.get_by_placeholder('Type a message').fill('www.spam.example'); btn(a,'Send').click()
         expect(a.get_by_role('alert')).to_contain_text('Message blocked')

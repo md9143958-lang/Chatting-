@@ -17,3 +17,20 @@ body { background: radial-gradient(60rem 40rem at 10% -10%, #4c1d9555, transpare
 .orbit { width: 7rem; height: 7rem; border-radius: 50%; border: 2px solid #a78bfa; animation: ping2 1.6s ease-out infinite; }
 @keyframes ping2 { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.3); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Phones (portrait and landscape): the chat fills exactly the visible screen, above the keyboard. */
+input:not([type=checkbox]), select, textarea { font-size: 16px !important; } /* smaller text makes iOS zoom in */
+.chat-close { display: none; }
+@media (max-width: 767px), (max-height: 500px) {
+  .chat-full { position: fixed; left: 0; right: 0; top: var(--vvt, 0px); height: var(--vvh, 100dvh); z-index: 40; background: #0a0f2b;
+    display: flex; flex-direction: column; gap: 6px; padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); }
+  .chat-full > * { margin: 0 !important; flex-shrink: 0; }
+  .chat-full .chat-close { display: inline-flex; }
+  .chat-full .chat-card { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; animation: none; }
+  .chat-full .chat-msgs { flex: 1 1 0; height: auto; min-height: 0; overscroll-behavior: contain; }
+  .chat-full .chat-emoji { max-height: 5.5rem; overflow-y: auto; }
+  .chat-full .chat-actions { flex-wrap: nowrap; gap: 4px; }
+  .chat-full .chat-actions .btn { flex: 1 1 auto; min-width: 0; padding: .5rem .35rem; font-size: .8rem; line-height: 1.2; }
+  .chat-full .chat-report { flex-shrink: 1; min-height: 0; max-height: 60%; overflow-y: auto; }
+}
+@media (max-height: 500px) { .chat-full .chat-partner { display: none; } }

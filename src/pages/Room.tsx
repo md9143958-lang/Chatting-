@@ -4,6 +4,7 @@ import { useRoom, type Mode } from '../lib/useRoom';
 import { flag, countryName, languageName } from '../lib/countries';
 import { Card, Gate } from '../ui';
 import { Preferences } from './Account';
+import { Link } from '../lib/router';
 
 const EMOJI = ['😀', '😂', '😊', '😍', '😎', '🤔', '😢', '😮', '👍', '👋', '🙏', '🎉', '❤️', '🔥', '✨', '🌍'];
 
@@ -47,6 +48,25 @@ function Room({ mode }: { mode: Mode }) {
   useEffect(() => { bottom.current?.scrollIntoView({ block: 'nearest' }); }, [room.messages.length, room.typing]);
   useEffect(() => { setReveal(false); setReporting(false); setNeedTap(false); if (room.match) setNotice(''); }, [room.match?.session_id]);
 
+  const fullChat = mode === 'text' && Boolean(room.match) && (room.phase === 'matched' || room.phase === 'ended');
+  // Follow the visible area, which shrinks when the on-screen keyboard opens.
+  useEffect(() => {
+    if (!fullChat) return;
+    const vv = window.visualViewport;
+    const root = document.documentElement;
+    const fit = () => {
+      root.style.setProperty('--vvh', `${vv?.height ?? innerHeight}px`);
+      root.style.setProperty('--vvt', `${vv?.offsetTop ?? 0}px`);
+      bottom.current?.scrollIntoView({ block: 'nearest' });
+    };
+    fit(); vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit); addEventListener('resize', fit);
+    root.style.overflow = 'hidden';
+    return () => {
+      vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); removeEventListener('resize', fit);
+      root.style.overflow = '';
+    };
+  }, [fullChat]);
+
   async function allow() {
     try {
       const s = await navigator.mediaDevices.getUserMedia({ audio: true, video: mode === 'video' ? { facingMode: 'user', width: { ideal: 640 } } : false });
@@ -76,9 +96,10 @@ function Room({ mode }: { mode: Mode }) {
   }
 
   return (
-    <div className="space-y-3">
+    <div className={`space-y-3 ${fullChat ? 'chat-full' : ''}`}>
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-bold">{title}</h1>
+        <Link to="/" className="chat-close btn !py-1 !px-3">← <span className="sr-only">{t.home}</span></Link>
+        <h1 className="text-xl font-bold mr-auto">{title}</h1>
         <span role="status" data-testid="status" className="glass px-3 py-1 text-sm">{status || '—'}</span>
       </div>
       {errorText && <p role="alert" className="glass p-3 text-rose-200">{errorText}</p>}
@@ -88,7 +109,7 @@ function Room({ mode }: { mode: Mode }) {
       {room.phase === 'searching' && <Card className="flex flex-col items-center gap-6 py-10"><div className="orbit" /><p>{t.searching}</p><button className="btn" onClick={room.cancel}>{t.cancel}</button></Card>}
 
       {m && room.phase !== 'searching' && room.phase !== 'idle' && (
-        <p className="text-sm text-white/70">{flag(m.partner_country)} {t.stranger}{m.partner_country ? ` · ${countryName(m.partner_country, lang)}` : ''} · {m.partner_languages?.map((l) => languageName(l, lang)).join(', ')}{room.here && ` · ${t.online}`}</p>
+        <p className="chat-partner text-sm text-white/70 truncate">{flag(m.partner_country)} {t.stranger}{m.partner_country ? ` · ${countryName(m.partner_country, lang)}` : ''} · {m.partner_languages?.map((l) => languageName(l, lang)).join(', ')}{room.here && ` · ${t.online}`}</p>
       )}
 
       {mode === 'video' && (room.phase === 'matched' || room.phase === 'searching') && (
@@ -113,8 +134,8 @@ function Room({ mode }: { mode: Mode }) {
       )}
 
       {mode === 'text' && m && (room.phase === 'matched' || room.phase === 'ended') && (
-        <Card className="!p-3">
-          <div className="h-[50dvh] overflow-y-auto space-y-2" data-testid="messages" aria-live="polite">
+        <Card className="chat-card !p-2">
+          <div className="chat-msgs h-[50dvh] overflow-y-auto space-y-2" data-testid="messages" aria-live="polite">
             {room.messages.map((x) => (
               <div key={x.id} className={`flex ${x.sender_slot === m.slot ? 'justify-end' : ''}`}>
                 <div className={`max-w-[80%] rounded-2xl px-3 py-2 break-words whitespace-pre-wrap ${x.sender_slot === m.slot ? 'bg-gradient-to-r from-violet-600 to-blue-600' : 'bg-white/10'}`}>
@@ -125,16 +146,16 @@ function Room({ mode }: { mode: Mode }) {
             {room.typing && <p className="text-sm text-white/60 animate-pulse">{t.typing}</p>}
             <div ref={bottom} />
           </div>
-          {emoji && <div className="flex flex-wrap gap-1 py-2">{EMOJI.map((e) => <button key={e} type="button" className="text-2xl p-1" onClick={() => setDraft((d) => d + e)}>{e}</button>)}</div>}
+          {emoji && <div className="chat-emoji flex flex-wrap gap-1 py-2">{EMOJI.map((e) => <button key={e} type="button" className="text-2xl p-1" onClick={() => setDraft((d) => d + e)}>{e}</button>)}</div>}
           <form className="flex gap-2 pt-2" onSubmit={async (e) => { e.preventDefault(); const b = draft.trim(); if (b && await room.send(b)) { setDraft(''); setEmoji(false); } }}>
-            <button type="button" className="btn !px-3" aria-label={t.emoji} onClick={() => setEmoji(!emoji)}>😊</button>
-            <input className="field" value={draft} maxLength={1000} disabled={room.phase !== 'matched'} placeholder={t.type} onChange={(e) => { setDraft(e.target.value); room.sendTyping(); }} />
-            <button className="btn primary" disabled={room.phase !== 'matched' || !draft.trim()}>{t.send}</button>
+            <button type="button" className="btn !px-3" onPointerDown={(e) => e.preventDefault()} aria-label={t.emoji} onClick={() => setEmoji(!emoji)}>😊</button>
+            <input className="field !w-auto flex-1 min-w-0" enterKeyHint="send" autoComplete="off" value={draft} maxLength={1000} disabled={room.phase !== 'matched'} placeholder={t.type} onChange={(e) => { setDraft(e.target.value); room.sendTyping(); }} />
+            <button className="btn primary !px-4" onPointerDown={(e) => e.preventDefault()} disabled={room.phase !== 'matched' || !draft.trim()}>{t.send}</button>
           </form>
         </Card>
       )}
 
-      <div className="flex flex-wrap gap-2 justify-center">
+      <div className="chat-actions flex flex-wrap gap-2 justify-center">
         {stream && room.phase === 'matched' && <button className="btn" aria-pressed={!mic} onClick={() => { toggle('audio', !mic); setMic(!mic); }}>{mic ? t.mute : t.unmute}</button>}
         {mode === 'video' && room.phase === 'matched' && <button className="btn" aria-pressed={!cam} onClick={() => { toggle('video', !cam); setCam(!cam); }}>{cam ? t.camOff : t.camOn}</button>}
         {(room.phase === 'matched' || room.phase === 'ended') && <button className="btn primary" onClick={() => { setNotice(''); room.next(); }}>{t.next}</button>}
@@ -146,7 +167,7 @@ function Room({ mode }: { mode: Mode }) {
       </div>
 
       {reporting && (
-        <Card><form className="space-y-3" onSubmit={(e) => { e.preventDefault(); act(() => room.report(reason, details), t.reported); }}>
+        <Card className="chat-report"><form className="space-y-3" onSubmit={(e) => { e.preventDefault(); act(() => room.report(reason, details), t.reported); }}>
           <label className="block">{t.reason}<select className="field" value={reason} onChange={(e) => setReason(e.target.value)}>{Object.entries(t.reasons).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           <label className="block">{t.details}<textarea className="field" maxLength={500} value={details} onChange={(e) => setDetails(e.target.value)} /></label>
           <div className="flex gap-2"><button className="btn danger">{t.submit}</button><button type="button" className="btn" onClick={() => setReporting(false)}>{t.cancel}</button></div>
