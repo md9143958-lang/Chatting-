@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, usePath } from './lib/router';
 import { useApp } from './lib/app';
 import { configured, env, supabase } from './lib/supabase';
+import { authMessage, linkFailed } from './lib/errors';
 import { dictionaries, uiNames, type UiLang } from './lib/i18n';
 
 export const Logo = ({ size = 34 }: { size?: number }) => (
@@ -32,7 +33,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </select>
         </nav>
       </header>
-      <main className="flex-1 py-4">{children}</main>
+      <main className="flex-1 py-4">{linkFailed && <p role="alert" className="glass p-3 mb-3 text-rose-200">{t.linkExpired}</p>}{children}</main>
       <footer className="border-t border-white/10 py-6 text-sm text-white/60 flex flex-wrap gap-4 justify-between">
         <span>© {new Date().getFullYear()} Stranger Connect. {t.rights}</span>
         <span className="flex gap-4"><Link to="/safety">{t.safety}</Link><Link to="/privacy">{t.privacy}</Link><Link to="/terms">{t.terms}</Link>
@@ -78,7 +79,7 @@ export function Gate({ children }: { children: ReactNode }) {
       const { error } = await supabase.rpc('confirm_age', { p_birth: birth });
       if (error) throw new Error(error.message);
       await refresh();
-    } catch (x: any) { setMsg(x.message === 'underage' ? t.underage : `${t.err_generic} (${x.message})`); }
+    } catch (x: any) { setMsg(x.message === 'underage' ? t.underage : authMessage(t, x)); }
     setBusy(false);
   }
   return (

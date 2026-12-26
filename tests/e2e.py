@@ -50,6 +50,10 @@ with sync_playwright() as p:
         expect(a.locator('h1')).to_contain_text('নতুন'); a.reload(); expect(a.locator('h1')).to_contain_text('নতুন')
         a.get_by_role('button', name='মেনু').click(); a.locator('header select').select_option('en')
     check('Bangla switch persists', bangla)
+    def friendly():
+        x = new(); x.goto(BASE+'/profile#error=access_denied&error_code=otp_expired&error_description=x')
+        expect(x.get_by_text('already used or has expired', exact=False)).to_be_visible()
+    check('expired email link shows a clear message', friendly)
     def age(pg):
         pg.goto(BASE+'/chat'); pg.get_by_label('Date of birth').fill('1996-04-04'); pg.get_by_role('checkbox').check(); btn(pg,'Continue').click()
         expect(btn(pg,'Find a stranger')).to_be_visible()

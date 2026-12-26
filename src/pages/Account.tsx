@@ -4,6 +4,7 @@ import { rpc, supabase, configured } from '../lib/supabase';
 import { countries, flag, languages, languageName, countryName } from '../lib/countries';
 import { dictionaries, uiNames, type UiLang } from '../lib/i18n';
 import { navigate } from '../lib/router';
+import { authMessage } from '../lib/errors';
 import { Card } from '../ui';
 
 export function Preferences({ compact = false }: { compact?: boolean }) {
@@ -51,7 +52,7 @@ export function Login() {
     const emailRedirectTo = `${location.origin}/profile`;
     const { error } = upgrade ? await supabase.auth.updateUser({ email }, { emailRedirectTo })
       : await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo } });
-    setMsg(error ? error.message : t.linkSent); setBusy(false);
+    setMsg(error ? authMessage(t, error) : t.linkSent); setBusy(false);
   }
   return (
     <Card className="max-w-md mx-auto space-y-3">

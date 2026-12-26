@@ -41,4 +41,7 @@ export const en = {
   privacyBody: ['We store a random account ID, your preferences, match times, and your email only if you add it.', 'Your birth date is checked and discarded.', 'Text messages are removed about an hour after the chat ends. A report keeps up to the last 30 messages for up to 90 days, longer if still unresolved.', 'Blocks and moderation records are kept for safety.', 'Voice and video are not recorded by us. Calls go directly between devices or through a relay server, and a direct call can reveal your IP address.', 'Data is processed by our hosting and database providers. You can delete your account in Settings.'],
   termsBody: ['You must be at least 18.', 'No sexual content, nudity, harassment, hate speech, threats, illegal activity, spam or advertising.', 'Do not record or share another person without consent.', 'We may suspend or end access for violations.', 'The service is provided as is, without guarantees about other users.'],
   contact: 'Contact',
+  guestOff: 'Guest access is not switched on for this site yet. Please try again later.',
+  mailLimit: 'Too many sign-in emails were requested. Wait up to an hour, then try once.',
+  linkExpired: 'That sign-in link was already used or has expired. Request a new one and open only the newest email.',
 };
