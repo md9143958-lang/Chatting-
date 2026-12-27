@@ -1,3 +1,4 @@
+import re
 """Two-browser user flows against the built app + real PostgreSQL (Supabase services stubbed)."""
 import os, subprocess, time, json, urllib.request
 from playwright.sync_api import sync_playwright, expect
@@ -74,11 +75,12 @@ with sync_playwright() as p:
         expect(a.get_by_text('Japan')).to_be_visible(); expect(a.get_by_text('Stranger is here', exact=False)).to_be_visible()
         a.get_by_placeholder('Type a message').type('hello'); expect(b.get_by_text('Stranger is typing…')).to_be_visible()
         btn(a,'Emoji').click(); btn(a,'👋').click(); btn(a,'Send').click()
-        expect(b.get_by_test_id('messages')).to_contain_text('hello👋'); expect(b.get_by_test_id('messages').locator('time')).to_have_count(1)
+        expect(b.get_by_test_id('messages')).to_contain_text('hello👋'); expect(b.get_by_test_id('messages').locator('.msg-bubble')).to_have_count(1)
         b.get_by_placeholder('Type a message').fill('<img src=x onerror=alert(1)>'); btn(b,'Send').click()
         expect(a.get_by_test_id('messages')).to_contain_text('<img src=x'); assert a.locator('[data-testid=messages] img').count()==0
+        assert a.locator('[data-testid=messages] time').count()==0 and not re.search(r'\d{1,2}:\d{2}', a.get_by_test_id('messages').inner_text()), 'no time shown'
         a.screenshot(path='/tmp/sc-chat.png')
-    check('text: match, presence, typing, emoji, timestamps, safe rendering', text)
+    check('text: match, presence, typing, emoji, no timestamps, safe rendering', text)
     SIZES = [(320,568),(360,740),(390,844),(430,932),(768,1024),(1024,768),(1440,900),(1920,1080),(2560,1440),(390,380),(740,360)]
     def inside(pg, el, w, h, label):
         box = el.bounding_box()
@@ -97,7 +99,7 @@ with sync_playwright() as p:
         box = a.get_by_placeholder('Type a message')
         for i in range(3):
             b.get_by_placeholder('Type a message').fill(f'{i} ' + 'a long line of chat text '*3 + '\n'*9 + 'x'*120); btn(b,'Send').click()
-        expect(a.get_by_test_id('messages').locator('time')).to_have_count(5)
+        expect(a.get_by_test_id('messages').locator('.msg-bubble')).to_have_count(5)
         for w,h in SIZES:
             a.set_viewport_size({'width':w,'height':h}); a.wait_for_timeout(250)
             for el,n in ((box,'input'),(btn(a,'Send'),'send'),(btn(a,'Next Stranger'),'next'),(btn(a,'End Chat'),'end'),(btn(a,'Block'),'block'),(btn(a,'Report'),'report'),(a.get_by_test_id('status'),'status')):
@@ -120,7 +122,7 @@ with sync_playwright() as p:
         assert box.bounding_box()['height'] > one, 'composer did not grow'
         box.press('Enter'); expect(box).to_have_value('')
         expect(b.get_by_test_id('messages')).to_contain_text('line one\nline two', use_inner_text=True)
-        a.get_by_placeholder('Type a message').fill('hi'); btn(a,'Send').click(); expect(b.get_by_test_id('messages').locator('time')).to_have_count(2)
+        a.get_by_placeholder('Type a message').fill('hi'); btn(a,'Send').click(); expect(b.get_by_test_id('messages').locator('.msg-bubble')).to_have_count(2)
         mine = a.locator('.msg-mine .msg-bubble').first.bounding_box(); theirs = b.locator('.msg-bubble').first.bounding_box()
         assert mine['x']+mine['width']/2 > 195 and theirs['x']+theirs['width']/2 < 260, 'own right, stranger left'
     check('multiline composer, Enter to send, bubble sides', multiline)
@@ -132,7 +134,7 @@ with sync_playwright() as p:
     def nxt():
         btn(a,'Next Stranger').click(); status(a,'Searching for someone…'); status(b,'Chat ended.')
         btn(b,'Next Stranger').click(); status(a,'Connected'); status(b,'Connected')
-        expect(a.get_by_test_id('messages').locator('time')).to_have_count(0)
+        expect(a.get_by_test_id('messages').locator('.msg-bubble')).to_have_count(0)
     check('text: Next Stranger', nxt)
     check('text: End Chat', lambda: (btn(a,'End Chat').click(), status(a,'Chat ended.'), status(b,'Chat ended.')))
     def cancel():

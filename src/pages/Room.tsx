@@ -184,9 +184,7 @@ function Room({ mode }: { mode: Mode }) {
                   return (
                     <div key={x.id} className={`msg ${mine ? 'msg-mine' : ''} ${lastOfGroup ? 'msg-last' : ''}`}>
                       {!mine && <span className="msg-avatar" aria-hidden="true">{lastOfGroup && flag(m.partner_country)}</span>}
-                      <div className="msg-bubble">
-                        {x.body}<time>{new Date(x.created_at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })}</time>
-                      </div>
+                      <div className="msg-bubble">{x.body}</div>
                     </div>
                   );
                 })}

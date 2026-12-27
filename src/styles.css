@@ -49,7 +49,6 @@ html, body { overflow-x: clip; }
 .msg-mine .msg-bubble { background: linear-gradient(135deg, #7c3aed, #2563eb); }
 .msg-mine.msg-last .msg-bubble { border-bottom-right-radius: .35rem; }
 .msg:not(.msg-mine).msg-last .msg-bubble { border-bottom-left-radius: .35rem; }
-.msg-bubble time { display: block; text-align: right; font-size: .65rem; opacity: .6; }
 .room-jump { position: absolute; bottom: 8px; left: 50%; translate: -50% 0; white-space: nowrap; padding: .4rem .9rem !important; font-size: .8rem; }
 .room-report { position: absolute; left: 8px; right: 8px; bottom: 8px; max-height: calc(100% - 16px); overflow-y: auto; background: #121942 !important; z-index: 2; }
 .room-stage { flex: 1; min-height: 0; position: relative; display: flex; background: #05081a; }
