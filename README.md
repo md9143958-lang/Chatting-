@@ -1,6 +1,6 @@
 # STRANGER CONNECT
 
-Anonymous 18+ one-to-one text, voice and video chat. React + TypeScript, Tailwind, Supabase, WebRTC.
+Anonymous 18+ one-to-one text chat. Voice and video are switched off in the app (the call code remains but has no page). React + TypeScript, Tailwind, Supabase, WebRTC.
 
 ## Status: read this first
 

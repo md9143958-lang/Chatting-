@@ -14,8 +14,6 @@ export default function App() {
   const pages: Record<string, [string, () => any]> = {
     '/': [t.heroTitle, () => <Landing />],
     '/chat': [t.textCard, () => <Room mode="text" />],
-    '/voice': [t.voiceCard, () => <Room mode="voice" />],
-    '/video': [t.videoCard, () => <Room mode="video" />],
     '/login': [t.login, () => <Login />],
     '/profile': [t.profile, () => <Gate><Profile /></Gate>],
     '/settings': [t.settings, () => <Gate><Settings /></Gate>],
@@ -24,7 +22,8 @@ export default function App() {
     '/terms': [t.terms, () => info(t.terms, t.termsBody)],
     '/admin': [t.admin, () => (booting ? <Card>{t.loading}</Card> : <Admin />)],
   };
-  const page = pages[path];
+  // Calls are switched off: old /voice and /video links open the text chat.
+  const page = pages[path === '/voice' || path === '/video' ? '/chat' : path];
   useEffect(() => { document.title = `${page?.[0] ?? t.notFound} · Stranger Connect`; }, [path, t]);
   return <Layout>{page ? page[1]() : <Card><p>{t.notFound}</p><Link to="/" className="btn mt-3">{t.home}</Link></Card>}</Layout>;
 }

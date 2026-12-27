@@ -18,7 +18,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const { t, lang, setLang, profile } = useApp();
   const path = usePath();
   const [open, setOpen] = useState(false);
-  const links: [string, string][] = [['/chat', t.chat], ['/voice', t.voice], ['/video', t.video], ['/safety', t.safety],
+  const links: [string, string][] = [['/chat', t.chat], ['/safety', t.safety],
     ['/profile', t.profile], ['/settings', t.settings], ['/login', t.login]];
   if (profile?.role) links.push(['/admin', t.admin]);
   return (

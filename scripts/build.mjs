@@ -37,5 +37,5 @@ writeFileSync(join(out, 'app.css'), css.code);
 const site = (env.SITE_URL || 'http://localhost:4173').replace(/\/$/, '');
 writeFileSync(join(out, 'index.html'), readFileSync('public/index.html', 'utf8').replaceAll('%SITE_URL%', site));
 writeFileSync(join(out, 'robots.txt'), `User-agent: *\nDisallow: /admin\nDisallow: /profile\nDisallow: /settings\nSitemap: ${site}/sitemap.xml\n`);
-writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/chat', '/voice', '/video', '/safety', '/privacy', '/terms'].map((p) => `<url><loc>${site}${p}</loc></url>`).join('')}</urlset>\n`);
+writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/chat', '/safety', '/privacy', '/terms'].map((p) => `<url><loc>${site}${p}</loc></url>`).join('')}</urlset>\n`);
 console.log(`built ${out}/`);

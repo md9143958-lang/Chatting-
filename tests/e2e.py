@@ -125,22 +125,6 @@ with sync_playwright() as p:
         assert mine['x']+mine['width']/2 > 195 and theirs['x']+theirs['width']/2 < 260, 'own right, stranger left'
     check('multiline composer, Enter to send, bubble sides', multiline)
     check('chat room fits every size; history scrolls on its own', sizes)
-    def calls_fit():
-        for mode, names in (('voice',['Mute','End Call','Next Stranger','Report']),('video',['Mute','Camera off','End Call','Next Stranger','Report'])):
-            go(a,'/safety'); go(b,'/safety'); go(a,'/'+mode); go(b,'/'+mode)
-            btn(a,'Allow and continue').click(); btn(b,'Allow and continue').click(); match(a,b)
-            for w,h in SIZES:
-                a.set_viewport_size({'width':w,'height':h}); a.wait_for_timeout(200)
-                for n in names: inside(a, btn(a,n), w, h, mode+' '+n)
-                if mode == 'video': inside(a, a.get_by_test_id('local'), w, h, 'own video'); inside(a, a.get_by_test_id('remote'), w, h, 'their video')
-                no_sideways(a,w,h); a.screenshot(path=f'/tmp/sc-{mode}-{w}x{h}.png')
-            a.set_viewport_size({'width':390,'height':844}); btn(a,'End Call').click()
-        psql('update match_sessions set started_at = started_at - interval \'2 minutes\'')
-        go(a,'/safety'); go(b,'/safety'); go(a,'/chat'); go(b,'/chat')
-    check('voice and video rooms fit every size', calls_fit)
-    def partners_again():
-        match(a,b)
-    check('chat again after calls', partners_again)
     def filtered():
         a.get_by_placeholder('Type a message').fill('www.spam.example'); btn(a,'Send').click()
         expect(a.get_by_role('alert')).to_contain_text('Message blocked')
@@ -155,48 +139,20 @@ with sync_playwright() as p:
         btn(a,'Next Stranger').click(); btn(a,'Cancel').click(); expect(btn(a,'Find a stranger')).to_be_visible(); assert psql('select count(*) from match_queue')=='0'
     check('text: cancel search leaves the queue', cancel)
 
-    def call(mode, path):
-        for pg in (a,b): go(pg,'/safety'); pg.evaluate('window.__gum=0')
-        go(a,path); go(b,path)
-        for pg in (a,b):
-            expect(btn(pg,'Allow and continue')).to_be_visible()
-        assert a.evaluate('__gum')==0 if mode=='voice' else True, 'media requested before consent'
-        before=a.evaluate('__gum')
-        a.wait_for_timeout(300); assert a.evaluate('__gum')==before
-        btn(a,'Allow and continue').click(); btn(b,'Allow and continue').click()
+    def no_calls():
+        go(a,'/safety'); a.get_by_role('button', name='Menu').click()
+        for n in ('Voice','Video'): expect(a.get_by_role('link', name=n, exact=True)).to_have_count(0)
+        a.get_by_role('button', name='Menu').click()
+        for path in ('/voice','/video'):
+            go(a,path); expect(a.get_by_role('heading', name='Text Chat')).to_be_visible()
+        go(a,'/safety'); go(a,'/chat'); go(b,'/safety'); go(b,'/chat'); assert a.evaluate('__gum')==0
         match(a,b)
-    def inbound(pg, kind):
-        return pg.evaluate(f"document.querySelector('{kind}[autoplay]:not([muted])')?.srcObject?.getTracks().length")
-    def voice():
-        call('voice','/voice')
-        a.wait_for_function("document.querySelector('audio')?.srcObject?.getAudioTracks().length===1 && document.querySelector('audio').currentTime>0")
-        btn(a,'Mute').click(); assert a.evaluate("__tracks.filter(t=>t.readyState==='live').every(t=>!t.enabled)")
-        btn(a,'Unmute').click(); assert a.evaluate("__tracks.filter(t=>t.readyState==='live').every(t=>t.enabled)")
-    check('voice: consent, WebRTC audio connects, mute/unmute', voice)
-    check('voice: End Call', lambda: (btn(a,'End Call').click(), status(a,'Chat ended.'), status(b,'Chat ended.')))
-    def leave_releases():
-        go(a,'/safety'); a.wait_for_function("__tracks.every(t=>t.readyState==='ended')")
-    check('leaving the page releases the microphone', leave_releases)
-    def video():
-        go(a,'/safety'); go(b,'/safety'); call('video','/video')
-        rv = "document.querySelector('[data-testid=remote] video')"
-        a.wait_for_function(rv+"?.videoWidth>0"); b.wait_for_function(rv+"?.videoWidth>0")
-        assert a.evaluate(rv+".className.includes('blur') && "+rv+".muted"), 'remote video should start blurred and muted'
-        btn(a,'Tap to show video').click(); assert a.evaluate("!"+rv+".className.includes('blur') && !"+rv+".muted")
-        a.screenshot(path='/tmp/sc-video.png')
-        btn(a,'Camera off').click(); assert a.evaluate("__tracks.filter(t=>t.kind==='video'&&t.readyState==='live').every(t=>!t.enabled)")
-        btn(a,'Camera on').click(); btn(a,'Mute').click(); btn(a,'Unmute').click()
-        expect(a.get_by_test_id('local')).to_be_visible()
-    check('video: WebRTC connects both ways, blur, camera and mic controls', video)
-    def vnext():
-        btn(a,'Next Stranger').click(); status(b,'Chat ended.'); btn(b,'Next Stranger').click(); status(a,'Connected'); status(b,'Connected')
-        a.wait_for_function("document.querySelector('[data-testid=remote] video')?.videoWidth>0")
-    check('video: Next Stranger reconnects', vnext)
+    check('voice and video are gone; old links open text chat', no_calls)
     def block():
         btn(a,'Block').click(); expect(a.get_by_text('Blocked.')).to_be_visible(); status(b,'Chat ended.')
         btn(a,'Next Stranger').click(); btn(b,'Next Stranger').click(); a.wait_for_timeout(5000)
         status(a,'Searching for someone…'); status(b,'Searching for someone…'); btn(a,'Cancel').click(); btn(b,'Cancel').click()
-    check('block: ends call and prevents rematch', block)
+    check('block: ends chat and prevents rematch', block)
     def settings():
         go(a,'/settings'); btn(a,'Unblock').click(); expect(a.get_by_text('You have not blocked anyone.')).to_be_visible()
         go(a,'/profile'); expect(a.get_by_text('Your ID')).to_be_visible(); expect(a.get_by_text('Bangladesh')).to_be_visible()
